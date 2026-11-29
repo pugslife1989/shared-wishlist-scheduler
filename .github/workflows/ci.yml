@@ -28,7 +28,7 @@ jobs:
         run: docker build -t shared-wishlist-scheduler:test .
 
       - name: Run Trivy scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@0.35.0
         with:
           image-ref: 'shared-wishlist-scheduler:test'
           format: 'table'
