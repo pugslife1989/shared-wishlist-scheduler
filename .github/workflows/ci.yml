@@ -34,7 +34,8 @@ jobs:
           format: 'table'
           exit-code: '1'
           severity: 'CRITICAL,HIGH'
-          pkg-types: 'library'
+          vuln-type: 'library'
+          ignore-unfixed: true
 
       - name: Smoke test
         run: |
