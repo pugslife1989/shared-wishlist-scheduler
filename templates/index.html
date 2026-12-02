@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#e4572e">
 <link rel="manifest" href="/static/manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="/static/icons/icon-180-v2.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/static/icons/icon-180.png">
 <title>Places to Go</title>
 <style>
   :root{--ink:#1c1917;--muted:#78716c;--bg:#faf7f2;--card:#fff;--line:#e7e0d6;
@@ -69,8 +69,17 @@
   .gallery figure{position:relative;margin:0;width:88px}
   .gallery img{width:88px;height:88px;object-fit:cover;border-radius:10px;display:block;border:1px solid var(--line)}
   .gallery figcaption{font-size:11px;color:var(--muted);text-align:center;margin-top:3px;line-height:1.2}
-  .gallery button{position:absolute;top:2px;right:2px;width:22px;height:22px;padding:0;border:0;border-radius:50%;
+  .gallery button{position:absolute;top:2px;right:2px;width:22px;height:22px;padding:0;border:0;border-radius:5	0%;
     background:rgba(0,0,0,.65);color:#fff;font-size:13px;line-height:1;cursor:pointer}
+  .gallery img{cursor:pointer}
+  .viewphotos{margin-top:8px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}
+  .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:1000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:16px}
+  .lightbox[hidden]{display:none}
+  .lightbox img{max-width:94vw;max-height:78vh;object-fit:contain;border-radius:12px}
+  .lightbox .lbcap{color:#fff;font-size:14px}
+  .lightbox .lbrow{display:flex;gap:10px;align-items:center}
+  .lightbox .lbrow button{padding:10px 16px;border:0;border-radius:999px;background:#fff;font-size:15px;font-weight:700;cursor:pointer;color:var(--ink)}
+  .lightbox .lbclose{position:absolute;top:14px;right:14px}
   .photobar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .photobar .addphoto{padding:9px 13px;border:1px dashed var(--line);border-radius:10px;background:#fffaf5;
     font-size:13px;cursor:pointer;color:var(--ink)}
@@ -137,7 +146,7 @@
 </style>
 </head>
 <body>
-<header><h1>Places to Go</h1><p>Your lists — paste a link, pick Dating or Family, set a Date to visit. Tap "We went!" and the photo picker pops up straight away, so you can add your photos from the visit.</p><p style="margin-top:6px">Logged in as <b id="meName">…</b> · <a href="/logout" style="color:var(--accent-d)">Log out</a></p></header>
+<header><h1>Places to Go</h1><p>Your lists — paste a link, pick Dating or Family, set a Date to visit. Tap "We went!" to mark it Visited, then use "Add photos" on the card to add your photos from the visit.</p><p style="margin-top:6px">Logged in as <b id="meName">…</b> · <a href="/logout" style="color:var(--accent-d)">Log out</a></p></header>
 <main>
   <div class="listbar">
     <select id="listSel" aria-label="Choose a list"></select>
@@ -187,6 +196,15 @@
   <div class="grid" id="grid"></div>
   <div class="empty" id="empty" hidden>No places yet — tap <b>+ Add a place</b> and paste the first link.</div>
 </main>
+<div class="lightbox" id="lightbox" hidden>
+  <button type="button" class="lbclose" id="lbClose" aria-label="Close">✕ Close</button>
+  <img id="lbImg" src="" alt="Photo">
+  <div class="lbcap" id="lbCap"></div>
+  <div class="lbrow">
+    <button type="button" id="lbPrev">← Prev</button>
+    <button type="button" id="lbNext">Next →</button>
+  </div>
+</div>
 <button class="addbtn" id="openAdd">+ Add a place</button>
 
 <dialog id="dlg">
@@ -323,16 +341,21 @@ function cardHTML(p){
       ${p.status==="visited"?'<span class="tag visited">Visited \u2713</span>':(everVisited(p)?'<span class="tag visited">Visited before \u2713</span>':"")}</div>
       <h3>${esc(p.name)}</h3>
       <div class="meta">${esc(p.date_added)}${(p.visit_date||p.remind_on)?` \u00b7 visit ${esc(p.visit_date||p.remind_on)}`:""}${visitCount(p)?` \u00b7 ${esc(visitCount(p))}`:""}</div>
-      ${ (p.photos||[]).length ? `<div class="gallery">${(p.photos||[]).map(ph=>`<figure><img src="${esc(ph.url)}" alt="Photo from ${esc(p.name)}" loading="lazy"><figcaption>${esc(photoDate(ph))}</figcaption><button type="button" data-act="delphoto" data-id="${p.id}" data-photo="${ph.id}" aria-label="Delete this photo">\u00d7</button></figure>`).join("")}</div>
+      ${ (p.photos||[]).length ? `<div class="gallery">${(p.photos||[]).map((ph,i)=>`<figure><img data-photo-idx="${i}" data-place-id="${p.id}" src="${esc(ph.url)}" alt="Photo from ${esc(p.name)}" loading="lazy"><figcaption>${esc(photoDate(ph))}</figcaption><button type="button" data-act="delphoto" data-id="${p.id}" data-photo="${ph.id}" aria-label="Delete this photo">\u00d7</button></figure>`).join("")}</div>` : ""}
+      ${(p.photos||[]).length>1?`<button type="button" class="viewphotos" data-act="viewphotos" data-id="${p.id}">🖼 View all ${p.photos.length} photos</button>`:""}
+
+
       ${p.status==="visited"
-        ? `<div class="photobar"><label class="addphoto">\ud83d\udcf7 Add a photo<input type="file" accept="image/*" data-photo-for="${p.id}" hidden></label><span class="hint">${(p.photos||[]).length} photo${(p.photos||[]).length===1?"":"s"} \u00b7 resized, max ~2 MB each</span></div>`
-        : `<div class="photobar"><span class="hint">\ud83d\udcf7 ${(p.photos||[]).length} photo${(p.photos||[]).length===1?"":"s"} saved \u2014 mark Visited to add more</span></div>`}` : ""}
+        ? `<div class="photobar"><label class="addphoto">📷 Add photos<input type="file" accept="image/*" multiple data-photo-for="${p.id}" hidden></label><span class="hint">${(p.photos||[]).length} photo${(p.photos||[]).length===1?"":"s"} · pick as many as you like, resized, max ~2 MB each</span></div>`
+        : `<div class="photobar"><span class="hint">\ud83d\udcf7 ${(p.photos||[]).length} photo${(p.photos||[]).length===1?"":"s"} saved \u2014 mark Visited to add more</span></div>`}
       <div class="actions">
         <a href="${esc(p.link)}" target="_blank" rel="noopener">Open link \u2197</a>
         <button data-act="toggle" data-id="${p.id}">${p.status==="want"?"We went! \u2713":"Back to want"}</button>
         <button data-act="edit" data-id="${p.id}">Edit</button>
         <button data-act="del" data-id="${p.id}">Delete</button>
-      </div></div></article>`;
+      </div></div>
+      
+      </article>`;
 }
 function setView(v){
   view=v;
@@ -398,6 +421,19 @@ $("#q").addEventListener("input",render); $("#typeF").addEventListener("change",
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function cover(p){return p.image_url?`<img src="${esc(p.image_url)}" alt="" loading="lazy" onerror="this.parentElement.textContent='${esc((p.name||"?")[0].toUpperCase())}'">`:esc((p.name||"?")[0].toUpperCase())}
 function photoDate(ph){return ph.display_date||ph.taken_date||(ph.created_at||"").slice(0,10)||""}
+let lbPhotos=[], lbIdx=0;
+function lbShow(){
+  const ph=lbPhotos[lbIdx]; if(!ph) return;
+  $("#lbImg").src=ph.url;
+  $("#lbCap").textContent=`${lbIdx+1} of ${lbPhotos.length} · ${photoDate(ph)}`;
+  $("#lightbox").hidden=false;
+}
+function lbOpen(photos, idx){ lbPhotos=photos||[]; lbIdx=idx||0; if(lbPhotos.length) lbShow(); }
+function lbClose(){ $("#lightbox").hidden=true; lbPhotos=[]; }
+$("#lbClose").addEventListener("click",lbClose);
+$("#lightbox").addEventListener("click",e=>{ if(e.target.id==="lightbox") lbClose(); });
+$("#lbPrev").addEventListener("click",()=>{ lbIdx=(lbIdx-1+lbPhotos.length)%lbPhotos.length; lbShow(); });
+$("#lbNext").addEventListener("click",()=>{ lbIdx=(lbIdx+1)%lbPhotos.length; lbShow(); });
 function visitCount(p){
   /* How many times this place has been visited. The server stores
      visit_count and increments it only on a want -> visited tap.
@@ -572,42 +608,17 @@ function render(){
    If the user cancels the picker, the place is still marked Visited
    — they can add photos later from the card. Used by the card
    "We went!" button and by the overdue section's "We went!" button. */
-function markWent(p){
+async function markWent(p){
   const id=p.id;
-  const picker=document.createElement("input");
-  picker.type="file"; picker.accept="image/*"; picker.hidden=true;
-  document.body.appendChild(picker);
-  const patchPromise=fetch(`/api/places/${id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"visited"})});
-  let done=false;
-  const finish=async(file)=>{
-    if(done) return; done=true; picker.remove();
-    try{await patchPromise;}catch(e){}
-    if(file){
-      const fd=new FormData(); fd.append("photo",file);
-      const r=await fetch(`/api/places/${id}/photos`,{method:"POST",body:fd});
-      if(!r.ok){const d=await r.json().catch(()=>({})); alert(d.error||"Something went wrong uploading that photo. Please try again.");}
-    }
-    load();
-  };
-  picker.addEventListener("change",()=>finish(picker.files[0]||null));
-  picker.addEventListener("cancel",()=>finish(null));
-  /* Fallback for browsers that do not fire "cancel": when the
-     picker closes, the window regains focus. Arm that listener
-     after 1s so the focus change from opening the picker itself
-     does not trigger it. finish() is guarded, so a pick followed
-     by the focus event cannot double-upload. */
-  setTimeout(()=>{window.addEventListener("focus",function onReturn(){
-    /* If the user picked a file, upload it — do not discard it
-       as a cancel. Only a genuinely empty picker counts as a
-       cancel, and either way the existing photos are untouched:
-       finish() only ever uploads one new file or uploads nothing;
-       it never clears the place's photos. */
-    setTimeout(()=>{if(!done) finish(picker.files[0]||null);},300);
-  },{once:true});},1000);
-  picker.click();
+  await fetch(`/api/places/${id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"visited"})});
+  load();
 }
 for(const _el of [$("#grid"),$("#dayDetail")]) _el.addEventListener("click",async e=>{
   const dp=e.target.closest("button[data-act='delphoto']");
+const img=e.target.closest("img[data-photo-idx]");
+if(img){ const p=places.find(x=>x.id===+img.dataset.placeId); if(p) lbOpen(p.photos||[], +img.dataset.photoIdx); return; }
+const vp=e.target.closest("button[data-act='viewphotos']");
+if(vp){ const p=places.find(x=>x.id===+vp.dataset.id); if(p) lbOpen(p.photos||[], 0); return; }
   if(dp){if(confirm("Delete this photo?")){const r=await fetch(`/api/places/${dp.dataset.id}/photos/${dp.dataset.photo}`,{method:"DELETE"}); if(!r.ok) alert("Couldn't delete that photo — please try again."); load();} return;}
   const b=e.target.closest("button[data-act]"); if(!b) return;
   const id=+b.dataset.id, p=places.find(x=>x.id===id); if(!p) return;
@@ -649,10 +660,16 @@ $("#overdueList").addEventListener("click",e=>{
 });
 for(const _el of [$("#grid"),$("#dayDetail")]) _el.addEventListener("change",async e=>{
   const input=e.target.closest("input[data-photo-for]"); if(!input||!input.files.length) return;
-  const id=input.dataset.photoFor, fd=new FormData(); fd.append("photo",input.files[0]);
+  const id=input.dataset.photoFor;
+  let failed=0;
+  for(const file of input.files){
+  const fd=new FormData(); fd.append("photo",file);
   const r=await fetch(`/api/places/${id}/photos`,{method:"POST",body:fd});
-  if(!r.ok){const d=await r.json().catch(()=>({})); alert(d.error||"Something went wrong uploading that photo. Please try again.");}
-  load();
+  if(!r.ok){failed++; const d=await r.json().catch(()=>({})); alert(d.error||"Something went wrong uploading that photo. Please try again.");}
+}
+input.value="";
+if(failed) alert(`${failed} photo${failed===1?"":"s"} failed to upload.`);
+load();
 });
 /* "Go again" prompt: tapping "Back to want" on a Visited place
    opens a dialog asking for the next Date to visit (required).
