@@ -886,7 +886,7 @@ def upload_photo(pid):
         (pid, filename, taken_date))
     db.commit()
     photo = db.execute("SELECT * FROM photos WHERE id=%s", (cur.lastrowid,)).fetchone()
-    display_date = taken_date or (photo["created_at"] or "")[:10]
+    display_date = taken_date or (photo["created_at"].strftime("%Y-%m-%d") if photo["created_at"] and hasattr(photo["created_at"], "strftime") else (photo["created_at"] or "")[:10])
     return jsonify({"id": photo["id"], "place_id": pid,
                     "url": f"/photos/{filename}",
                     "taken_date": taken_date,
