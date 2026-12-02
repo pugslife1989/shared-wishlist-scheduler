@@ -9,7 +9,21 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
-
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: test-root-pass
+          MARIADB_DATABASE: wishlist_test
+          MARIADB_USER: appuser
+          MARIADB_PASSWORD: test-pass
+        ports:
+          - 3306:3306
+        options: >-
+           --health-cmd "mariadb-admin ping -h localhost -u root -ptest-root-pass"
+           --health-interval 10s
+           --health-timeout 5s
+           --health-retries 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
