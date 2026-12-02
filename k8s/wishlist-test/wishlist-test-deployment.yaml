@@ -19,18 +19,8 @@ spec:
         ports:
         - containerPort: 5000
         env:
-        - name: SECRET_KEY
-          value: "test-secret-for-k3s"
-        - name: DB_HOST
-          value: "mariadb"
-        - name: DB_USER
-          value: "appuser"
-        - name: DB_PASSWORD
-          value: "apppass123"
-        - name: DB_NAME
-          value: "wishlist_test"
-        - name: PHOTOS_DIR
-          value: "/data/photos"
+        - secretRef:
+            name : wishlist-test-secret
         volumeMounts:
         - name: data
           mountPath: /data
