@@ -19,8 +19,36 @@ spec:
         ports:
         - containerPort: 5000
         env:
-        - secretRef:
-            name : wishlist-test-secret
+        - name: SECRET_KEY
+          valueFrom:
+           secretKeyRef:
+             name: wishlist-test-secret
+             key: SECRET_KEY
+        - name: DB_HOST
+          valueFrom:
+            secretKeyRef:
+              name: wishlist-test-secret
+              key: DB_HOST
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: wishlist-test-secret
+              key: DB_USER
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: wishlist-test-secret
+              key: DB_PASSWORD
+        - name: DB_NAME
+          valueFrom:
+            secretKeyRef:
+              name: wishlist-test-secret
+              key: DB_NAME
+        - name: PHOTOS_DIR
+          valueFrom:
+            secretKeyRef:
+              name: wishlist-test-secret
+              key: PHOTOS_DIR
         volumeMounts:
         - name: data
           mountPath: /data
