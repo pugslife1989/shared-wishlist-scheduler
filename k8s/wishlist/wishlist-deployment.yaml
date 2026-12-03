@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: wishlist
 spec:
-  replicas: 3
+  replicas: 2
   selector:
     matchLabels:
       app: wishlist
