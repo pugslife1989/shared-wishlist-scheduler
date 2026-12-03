@@ -316,6 +316,15 @@ def logout():
 # ------------------------------------------------------------- list access
 def user_lists(db, user_id):
     """All lists a user can see: their own + lists shared with them."""
+    if is_admin():
+       return db.execute(
+        """SELECT l.id, l.name, l.owner_id, l.calendar_token, l.created_at,
+                  u.username AS owner_name,
+                  'admin' AS my_role
+           FROM lists l
+           JOIN users u ON u.id = l.owner_id
+           ORDER BY l.name""",
+        ()).fetchall()
     return db.execute(
         """SELECT l.id, l.name, l.owner_id, l.calendar_token, l.created_at,
                   u.username AS owner_name,
@@ -337,7 +346,7 @@ def list_for_user(db, list_id, user_id):
            WHERE l.id = %s""",
         (list_id,)).fetchone()
     
-       return db.execute(
+    return db.execute(
         """SELECT l.*, u.username AS owner_name, lm.role AS my_role
            FROM lists l
            JOIN list_members lm ON lm.list_id = l.id AND lm.user_id = %s
@@ -600,6 +609,11 @@ def create_list():
     if not name or len(name) > 100:
         return jsonify({"error": "Give the list a name (up to 100 characters)."}), 400
     db = get_db()
+    existing = db.execute(
+        "SELECT id FROM lists WHERE owner_id = %s AND LOWER(name) = LOWER(%s)",
+        (session["user_id"], name)).fetchone()
+    if existing:
+        return jsonify({"error": "You already have a list with that name."}), 400
     cur = db.execute("INSERT INTO lists (name, owner_id, calendar_token) VALUES (%s, %s, %s)",
                      (name, session["user_id"], new_calendar_token(db)))
     list_id = cur.lastrowid
@@ -633,7 +647,7 @@ def delete_list(lid):
     lst = list_for_user(db, lid, session["user_id"])
     if lst is None:
         return jsonify({"error": "Not found"}), 404
-    if lst["my_role"] != "owner":
+    if not can_manage_list(lst):
         return jsonify({"error": "Only the list owner can delete it."}), 403
     # Delete its photos from disk first, then the list (places and
     # members cascade in the DB).
@@ -654,7 +668,7 @@ def share_list(lid):
     lst = list_for_user(db, lid, session["user_id"])
     if lst is None:
         return jsonify({"error": "Not found"}), 404
-    if lst["my_role"] != "owner":
+    if not can_manage_list(lst):
         return jsonify({"error": "Only the list owner can change sharing."}), 403
     data = request.get_json(force=True, silent=True) or {}
     username = (data.get("username") or "").strip()
@@ -676,7 +690,7 @@ def unshare_list(lid, uid):
     lst = list_for_user(db, lid, session["user_id"])
     if lst is None:
         return jsonify({"error": "Not found"}), 404
-    if lst["my_role"] != "owner":
+    if not can_manage_list(lst):
         return jsonify({"error": "Only the list owner can change sharing."}), 403
     if uid == lst["owner_id"]:
         return jsonify({"error": "You can't remove the owner."}), 400
@@ -691,7 +705,7 @@ def regenerate_calendar_token(lid):
     lst = list_for_user(db, lid, session["user_id"])
     if lst is None:
         return jsonify({"error": "Not found"}), 404
-    if lst["my_role"] != "owner":
+    if not can_manage_list(lst):
         return jsonify({"error": "Only the list owner can regenerate the calendar link."}), 403
     db.execute("UPDATE lists SET calendar_token=%s WHERE id=%s", (new_calendar_token(db), lid))
     db.commit()
