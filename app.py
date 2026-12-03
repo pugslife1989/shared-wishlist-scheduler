@@ -1,27 +1,4 @@
-"""Places to Go v2 — multi-user, self-hosted.
 
-Flask + SQLite + gunicorn. Same app as v1, with accounts:
-
-- Users sign up with a username + password (scrypt hash, never plain
-  text). No email required. Login/logout, session stays logged in.
-- Each user has their own lists (e.g. Family, Friends, Couple).
-  A list owner can share a list with another user by username;
-  shared users can add/edit places in that list, but cannot delete
-  the list or change sharing.
-- A user only ever sees their own lists plus lists shared with them.
-  Every place query is scoped to list_id + a membership check.
-- Each list has its own calendar token (random, stored in the DB),
-  feed at /calendar/<token>.ics, with VALARM 3-day / 1-day alerts.
-  No global CALENDAR_TOKEN env var, no shared PLACES_PASSWORD.
-
-Migration from v1: if an old places.db has places with no list_id,
-the first user to sign up gets a default list "Places to Go" and
-all those places are assigned to it. Nothing is deleted.
-
-Run:  python app.py   (dev)   or   gunicorn --bind 0.0.0.0:5000 app:app
-DB:   $DB_PATH, default data/places.db (mount /data in Docker)
-Env:  SECRET_KEY (required in production — see README/.env.example)
-"""
 import csv
 import html
 import io
@@ -105,6 +82,7 @@ def init_db():
             id INT AUTO_INCREMENT PRIMARY KEY,
             username TEXT NOT NULL UNIQUE,
             password_hash TEXT NOT NULL,
+            role VARCHAR(20) NOT NULL DEFAULT 'user',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )"""
     )
@@ -322,6 +300,7 @@ def login():
             return page.replace("{error}", '<div class="err">Wrong username or password — try again.</div>'), 401
         session["user_id"] = row["id"]
         session["username"] = row["username"]
+        session["role"] = row["role"]
         session.permanent = True
         migrate_legacy_places(row["id"])
         return redirect(url_for("index"))
@@ -357,7 +336,12 @@ def list_for_user(db, list_id, user_id):
            JOIN users u ON u.id = l.owner_id
            WHERE l.id = %s""",
         (user_id, list_id)).fetchone()
+def is_admin():
+    return session.get("role") == "admin"
 
+
+def can_manage_list(lst):
+    return lst is not None and (lst["my_role"] == "owner" or is_admin())
 
 def place_for_user(db, place_id, user_id):
     """A place row, only if its list is visible to this user."""
@@ -624,7 +608,7 @@ def rename_list(lid):
     lst = list_for_user(db, lid, session["user_id"])
     if lst is None:
         return jsonify({"error": "Not found"}), 404
-    if lst["my_role"] != "owner":
+    if not can_manage_list(lst):
         return jsonify({"error": "Only the list owner can rename it."}), 403
     data = request.get_json(force=True, silent=True) or {}
     name = (data.get("name") or "").strip()
