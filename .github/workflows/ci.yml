@@ -64,12 +64,12 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-     - name: Build and push image to Docker Hub
-       if: github.event_name == 'push'
-       uses: docker/build-push-action@v6
-       with:
-         context: .
-         push: true
-         tags: |
-           axrain/wishlist:latest
-           axrain/wishlist:test-mariadb
+      - name: Build and push image to Docker Hub
+        if: github.event_name == 'push'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            axrain/wishlist:latest
+            axrain/wishlist:test-mariadb
