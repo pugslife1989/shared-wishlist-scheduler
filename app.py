@@ -328,8 +328,16 @@ def user_lists(db, user_id):
 
 
 def list_for_user(db, list_id, user_id):
-    """A list row + the caller's role, or None if not a member."""
-    return db.execute(
+    
+    if is_admin():
+       return db.execute(
+        """SELECT l.*, u.username AS owner_name, 'admin' AS my_role
+           FROM lists l
+           JOIN users u ON u.id = l.owner_id
+           WHERE l.id = %s""",
+        (list_id,)).fetchone()
+    
+       return db.execute(
         """SELECT l.*, u.username AS owner_name, lm.role AS my_role
            FROM lists l
            JOIN list_members lm ON lm.list_id = l.id AND lm.user_id = %s
