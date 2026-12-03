@@ -72,4 +72,4 @@ jobs:
           push: true
           tags: |
             axrain/wishlist:latest
-            axrain/wishlist:test-mariadb
+            axrain/wishlist:${{ github.sha }}
