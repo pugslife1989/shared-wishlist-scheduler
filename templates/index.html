@@ -256,7 +256,7 @@
     <div style="display:flex;gap:8px;margin-top:18px">
       <button type="button" id="deleteListBtn" style="flex:1;padding:14px;border-radius:12px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:15px;font-weight:700;cursor:pointer">Delete this list</button>
     </div>
-    <p style="color:var(--muted);font-size:13px">Only the list owner can rename, share, or delete the list. Shared members can add and edit places, but cannot change the list itself.</p>
+    <p style="color:var(--muted);font-size:13px">Only the list owner or an Admin can rename, share, or delete the list. Shared members can add and edit places, but cannot change the list itself.</p>
   </form>
 </dialog>
 
@@ -508,7 +508,7 @@ $("#newListForm").addEventListener("submit",async e=>{
 });
 function openManage(){
   if(!currentList) return;
-  const isOwner=currentList.my_role==="owner";
+  const isOwner=currentList.my_role==="owner" || currentList.my_role === "admin";
   $("#listName").value=currentList.name;
   $("#listName").disabled=!isOwner;
   $("#saveListName").style.display=isOwner?"":"none";
