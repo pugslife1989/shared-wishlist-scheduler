@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+<head><title>Admin — Places to Go</title></head>
+<body>
+<h1>Admin</h1>
+<p><a href="/">Back to wishlist</a></p>
+
+<h2>Users</h2>
+<form method="get" action="/admin">
+  <input name="q" value="{{ q }}" placeholder="Search by username">
+  <button>Search</button>
+</form>
+<table>
+<tr><th>Username</th><th>Role</th></tr>
+{% for u in users %}
+<tr><td>{{ u.username }}</td><td>{{ u.role }}</td></tr>
+{% endfor %}
+</table>
+
+<h2>Lists</h2>
+<table>
+<tr><th>List</th><th>Owner</th></tr>
+{% for l in lists %}
+<tr><td>{{ l.name }}</td><td>{{ l.owner_name }}</td></tr>
+{% endfor %}
+</table>
+</body>
+</html>

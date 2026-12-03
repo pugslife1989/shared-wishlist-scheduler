@@ -601,7 +601,22 @@ def get_lists():
     rows = user_lists(db, session["user_id"])
     return jsonify([list_to_dict(r, db, session["user_id"]) for r in rows])
 
-
+@app.route("/admin")
+def admin_page():
+    if session.get("role") != "admin":
+        return "Forbidden", 403
+    db = get_db()
+    q = request.args.get("q", "").strip()
+    if q:
+        users = db.execute(
+            "SELECT id, username, role FROM users WHERE LOWER(username) LIKE LOWER(%s) ORDER BY username",
+            ("%" + q + "%",)).fetchall()
+    else:
+        users = db.execute(
+            "SELECT id, username, role FROM users ORDER BY username").fetchall()
+    lists = db.execute(
+        "SELECT l.id, l.name, u.username AS owner_name FROM lists l JOIN users u ON u.id = l.owner_id ORDER BY l.name").fetchall()
+    return render_template("admin.html", users=users, lists=lists, q=q)
 @app.route("/api/lists", methods=["POST"])
 def create_list():
     data = request.get_json(force=True, silent=True) or {}
