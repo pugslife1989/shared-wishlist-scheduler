@@ -14,8 +14,8 @@ spec:
     spec:
       containers:
       - name: wishlist
-        image: wishlist:test-mariadb
-        imagePullPolicy: Never
+        image: axrain/wishlist:v2
+        imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 5000
         env:
