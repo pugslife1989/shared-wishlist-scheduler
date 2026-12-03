@@ -616,6 +616,38 @@ def admin_page():
     lists = db.execute(
         "SELECT l.id, l.name, u.username AS owner_name FROM lists l JOIN users u ON u.id = l.owner_id ORDER BY l.name").fetchall()
     return render_template("admin.html", users=users, lists=lists, q=q)
+@app.route("/admin/users/<int:user_id>/role", methods=["POST"])
+def admin_set_role(user_id):
+    if session.get("role") != "admin":
+        return "Forbidden", 403
+    db = get_db()
+    new_role = request.form.get("role")
+    if new_role not in ("admin", "user"):
+        return "Bad role", 400
+    db.execute("UPDATE users SET role = %s WHERE id = %s", (new_role, user_id))
+    db.commit()
+    return redirect("/admin")
+
+@app.route("/admin/users/<int:user_id>/delete", methods=["POST"])
+def admin_delete_user(user_id):
+    if session.get("role") != "admin":
+        return "Forbidden", 403
+    if user_id == session.get("user_id"):
+        return "Cannot delete yourself", 400
+    db = get_db()
+    db.execute("DELETE FROM users WHERE id = %s", (user_id,))
+    db.commit()
+    return redirect("/admin")
+
+@app.route("/admin/lists/<int:list_id>/delete", methods=["POST"])
+def admin_delete_list(list_id):
+    if session.get("role") != "admin":
+        return "Forbidden", 403
+    db = get_db()
+    db.execute("DELETE FROM lists WHERE id = %s", (list_id,))
+    db.commit()
+    return redirect("/admin")
+
 @app.route("/api/lists", methods=["POST"])
 def create_list():
     data = request.get_json(force=True, silent=True) or {}

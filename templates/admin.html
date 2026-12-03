@@ -11,17 +11,41 @@
   <button>Search</button>
 </form>
 <table>
-<tr><th>Username</th><th>Role</th></tr>
+<tr><th>Username</th><th>Role</th><th>Actions</th></tr>
 {% for u in users %}
-<tr><td>{{ u.username }}</td><td>{{ u.role }}</td></tr>
+<tr>
+  <td>{{ u.username }}</td>
+  <td>{{ u.role }}</td>
+  <td>
+    <form method="post" action="/admin/users/{{ u.id }}/role" style="display:inline">
+      <input type="hidden" name="role" value="admin">
+      <button>Make Admin</button>
+    </form>
+    <form method="post" action="/admin/users/{{ u.id }}/role" style="display:inline">
+      <input type="hidden" name="role" value="user">
+      <button>Remove Admin</button>
+    </form>
+    <form method="post" action="/admin/users/{{ u.id }}/delete" style="display:inline">
+      <button>Delete user</button>
+    </form>
+  </td>
+</tr>
 {% endfor %}
 </table>
 
 <h2>Lists</h2>
 <table>
-<tr><th>List</th><th>Owner</th></tr>
+<tr><th>List</th><th>Owner</th><th>Actions</th></tr>
 {% for l in lists %}
-<tr><td>{{ l.name }}</td><td>{{ l.owner_name }}</td></tr>
+<tr>
+  <td>{{ l.name }}</td>
+  <td>{{ l.owner_name }}</td>
+  <td>
+    <form method="post" action="/admin/lists/{{ l.id }}/delete" style="display:inline">
+      <button>Delete list</button>
+    </form>
+  </td>
+</tr>
 {% endfor %}
 </table>
 </body>
