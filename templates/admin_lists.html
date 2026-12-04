@@ -31,14 +31,32 @@
 <div class="main">
 <div class="content">
   <h1>List Management</h1>
-  <table>
-    ...
+    <table>
+  <tr><th>List</th><th>Owner</th><th>Action</th></tr>
+  {% for l in lists %}
+  <tr>
+    <td>{{ l.name }}</td>
+    <td>{{ l.owner_name }}</td>
+    <td>
+      <form method="post" action="/admin/lists/{{ l.id }}/delete" style="display:inline">
+        <button class="action">Delete list</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
   </table>
 </div>
 
 <div class="panel">
   <h3>Role Description</h3>
-  ...
+  <h4>Admin</h4>
+  <p>Can do everything. see and manage all users and all lists, even if never invited.</p>
+  <h4>User</h4>
+  <p>Normal account. Can create their own lists, and join lists shared with them.</p>
+  <h4>Owner</h4>
+  <p>Created the list. Can rename, delete, share, and remove members.</p>
+  <h4>Member</h4>
+  <p>List shared with them. Can add and edit places, cannot rename, delete, or share.</p>
 </div>
 </div>
 </body>
