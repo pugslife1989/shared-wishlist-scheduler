@@ -623,7 +623,16 @@ def admin_page():
         users = db.execute(
           "SELECT id, username, role FROM users ORDER BY username").fetchall()
     lists = db.execute("SELECT l.id, l.name, u.username AS owner_name FROM lists l JOIN users u ON u.id = l.owner_id ORDER BY l.name").fetchall()
-    return render_template("admin.html", users=users, lists=lists, q=q, role_filter=role_filter)
+    return render_template("admin.html", users=users, q=q, role_filter=role_filter)
+@app.route("/admin/lists")
+def admin_lists_page():
+    if session.get("role") != "admin":
+        return "Forbidden", 403
+    db = get_db()
+    lists = db.execute(
+        "SELECT l.id, l.name, u.username AS owner_name FROM lists l JOIN users u ON u.id = l.owner_id ORDER BY l.name").fetchall()
+    return render_template("admin_lists.html", lists=lists)
+
 @app.route("/admin/users/<int:user_id>/role", methods=["POST"])
 def admin_set_role(user_id):
     if session.get("role") != "admin":

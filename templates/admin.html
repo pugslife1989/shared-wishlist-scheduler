@@ -29,7 +29,7 @@
 <div class="sidebar">
   <h2>Places to Go</h2>
   <a href="/admin" class="active">User Management</a>
-  <a href="/admin#lists">List Management</a>
+  <a href="/admin/lists">List Management</a>
   <a href="/">Back to wishlist</a>
 </div>
 
@@ -70,21 +70,7 @@
     {% endfor %}
   </table>
 
-  <h2 class="section" id="lists">Lists</h2>
-  <table>
-    <tr><th>List</th><th>Owner</th><th>Action</th></tr>
-    {% for l in lists %}
-    <tr>
-      <td>{{ l.name }}</td>
-      <td>{{ l.owner_name }}</td>
-      <td>
-        <form method="post" action="/admin/lists/{{ l.id }}/delete" style="display:inline">
-          <button class="action">Delete list</button>
-        </form>
-      </td>
-    </tr>
-    {% endfor %}
-  </table>
+  
 </div>
 
 <div class="panel">
