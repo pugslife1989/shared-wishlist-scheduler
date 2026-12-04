@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
       - name: wishlist
-        image: axrain/wishlist:5d550420b118adc9fca6fb6d43017e2527c39f94
+        image: axrain/wishlist:03b3be9229ccf38a9416e4a40b0390d2cbdbc346
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 5000
