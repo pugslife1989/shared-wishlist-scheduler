@@ -629,10 +629,15 @@ def admin_lists_page():
     if session.get("role") != "admin":
         return "Forbidden", 403
     db = get_db()
-    lists = db.execute(
-        "SELECT l.id, l.name, u.username AS owner_name FROM lists l JOIN users u ON u.id = l.owner_id ORDER BY l.name").fetchall()
-    return render_template("admin_lists.html", lists=lists)
-
+    q = request.args.get("q", "").strip()
+    if q:
+        lists = db.execute(
+            "SELECT l.id, l.name, u.username AS owner_name FROM lists l JOIN users u ON u.id = l.owner_id WHERE LOWER(l.name) LIKE LOWER(%s) OR LOWER(u.username) LIKE LOWER(%s) ORDER BY l.name",
+            ("%" + q + "%", "%" + q + "%")).fetchall()
+    else:
+        lists = db.execute(
+            "SELECT l.id, l.name, u.username AS owner_name FROM lists l JOIN users u ON u.id = l.owner_id ORDER BY l.name").fetchall()
+    return render_template("admin_lists.html", lists=lists, q=q)
 @app.route("/admin/users/<int:user_id>/role", methods=["POST"])
 def admin_set_role(user_id):
     if session.get("role") != "admin":
