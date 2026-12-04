@@ -606,16 +606,24 @@ def admin_page():
         return "Forbidden", 403
     db = get_db()
     q = request.args.get("q", "").strip()
-    if q:
+    role_filter = request.args.get("role", "").strip()
+    if q and role_filter:
         users = db.execute(
-            "SELECT id, username, role FROM users WHERE LOWER(username) LIKE LOWER(%s) ORDER BY username",
-            ("%" + q + "%",)).fetchall()
+          "SELECT id, username, role FROM users WHERE LOWER(username) LIKE LOWER(%s) AND role = %s ORDER BY username",
+          ("%" + q + "%", role_filter)).fetchall()
+    elif q:
+        users = db.execute(
+          "SELECT id, username, role FROM users WHERE LOWER(username) LIKE LOWER(%s) ORDER BY username",
+          ("%" + q + "%",)).fetchall()
+    elif role_filter:
+        users = db.execute(
+          "SELECT id, username, role FROM users WHERE role = %s ORDER BY username",
+          (role_filter,)).fetchall()
     else:
         users = db.execute(
-            "SELECT id, username, role FROM users ORDER BY username").fetchall()
-    lists = db.execute(
-        "SELECT l.id, l.name, u.username AS owner_name FROM lists l JOIN users u ON u.id = l.owner_id ORDER BY l.name").fetchall()
-    return render_template("admin.html", users=users, lists=lists, q=q)
+          "SELECT id, username, role FROM users ORDER BY username").fetchall()
+    lists = db.execute("SELECT l.id, l.name, u.username AS owner_name FROM lists l JOIN users u ON u.id = l.owner_id ORDER BY l.name").fetchall()
+    return render_template("admin.html", users=users, lists=lists, q=q, role_filter=role_filter)
 @app.route("/admin/users/<int:user_id>/role", methods=["POST"])
 def admin_set_role(user_id):
     if session.get("role") != "admin":
