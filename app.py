@@ -116,12 +116,15 @@ def init_db():
             date_added TEXT NOT NULL,
             remind_on TEXT,
             visit_date TEXT,
+            status VARCHAR(20) NOT NULL DEFAULT 'want',
             visit_count INTEGER NOT NULL DEFAULT 0,
             image_url TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )"""
     )
     cols = table_columns(db, "places")
+    if "status" not in cols:
+    db.execute("ALTER TABLE places ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'want'")
     if "list_id" not in cols:
         db.execute("ALTER TABLE places ADD COLUMN list_id INTEGER REFERENCES lists(id) ON DELETE CASCADE")
     if "visit_count" not in cols:
