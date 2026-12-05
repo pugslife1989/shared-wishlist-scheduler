@@ -98,7 +98,7 @@ def init_db():
         """CREATE TABLE IF NOT EXISTS list_members (
             list_id INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
             user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            role TEXT NOT NULL DEFAULT 'member',
+            role VARCHAR(20) NOT NULL DEFAULT 'member',
             PRIMARY KEY (list_id, user_id)
         )"""
     )
@@ -110,13 +110,13 @@ def init_db():
             list_id INTEGER REFERENCES lists(id) ON DELETE CASCADE,
             name TEXT NOT NULL,
             link TEXT NOT NULL,
-            category TEXT NOT NULL DEFAULT 'Dating',
-            type TEXT NOT NULL DEFAULT 'Place',
-            added_by TEXT NOT NULL DEFAULT 'Me',
+            category VARCHAR(50) NOT NULL DEFAULT 'Dating',
+            type VARCHAR(50) NOT NULL DEFAULT 'Place',
+            added_by VARCHAR(255) NOT NULL DEFAULT 'Me',
             date_added TEXT NOT NULL,
             remind_on TEXT,
             visit_date TEXT,
-            status TEXT NOT NULL DEFAULT 'want',
+            added_by VARCHAR(255) NOT NULL DEFAULT 'Me',
             visit_count INTEGER NOT NULL DEFAULT 0,
             image_url TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
