@@ -79,7 +79,7 @@ def init_db():
     db.execute(
         """CREATE TABLE IF NOT EXISTS users (
             id INT AUTO_INCREMENT PRIMARY KEY,
-            username TEXT NOT NULL UNIQUE,
+            username VARCHAR(255) NOT NULL UNIQUE,
             password_hash TEXT NOT NULL,
             role VARCHAR(20) NOT NULL DEFAULT 'user',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -90,7 +90,7 @@ def init_db():
             id INT AUTO_INCREMENT PRIMARY KEY,
             name TEXT NOT NULL,
             owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            calendar_token TEXT NOT NULL UNIQUE,
+            calendar_token VARCHAR(255) NOT NULL UNIQUE,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )"""
     )
