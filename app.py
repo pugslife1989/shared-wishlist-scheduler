@@ -116,7 +116,6 @@ def init_db():
             date_added TEXT NOT NULL,
             remind_on TEXT,
             visit_date TEXT,
-            added_by VARCHAR(255) NOT NULL DEFAULT 'Me',
             visit_count INTEGER NOT NULL DEFAULT 0,
             image_url TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
