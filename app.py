@@ -124,7 +124,7 @@ def init_db():
     )
     cols = table_columns(db, "places")
     if "status" not in cols:
-    db.execute("ALTER TABLE places ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'want'")
+        db.execute("ALTER TABLE places ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'want'")
     if "list_id" not in cols:
         db.execute("ALTER TABLE places ADD COLUMN list_id INTEGER REFERENCES lists(id) ON DELETE CASCADE")
     if "visit_count" not in cols:
