@@ -55,7 +55,7 @@ jobs:
         run: |
           docker run -d --name wishlist-test --network host -e SECRET_KEY=test-secret-for-ci -e DB_HOST=127.0.0.1 -e DB_USER=appuser -e DB_PASSWORD=test-pass -e DB_NAME=wishlist_test -e PHOTOS_DIR=/tmp/photos shared-wishlist-scheduler:test
           sleep 10
-          curl -f http://localhost:5000/healthz
+          curl -f http://localhost:5000/healthz || (docker logs wishlist-test; exit 1)
           docker stop wishlist-test
       - name: Log in to Docker Hub
         if: github.event_name == 'push'
